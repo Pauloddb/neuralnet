@@ -51,3 +51,83 @@ impl Layer {
         out
     }
 }
+
+// ---- TESTS ----
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn layer_with_weights(
+        inputs: usize,
+        outputs: usize,
+        weights: Vec<f32>,
+        biases: Vec<f32>,
+        activation: Activation,
+    ) -> Layer {
+        Layer {
+            inputs,
+            outputs,
+            weights,
+            biases,
+            activation,
+        }
+    }
+
+    #[test]
+    fn forward_computes_correct_output() {
+        let layer = layer_with_weights(
+            2,
+            3,
+            vec![1.0, 0.0, 0.0, 1.0, 1.0, 1.0],
+            vec![0.0, 0.0, 0.0],
+            Activation::Linear,
+        );
+        let input = [1.0, 2.0];
+        let output = layer.forward(&input);
+        assert_eq!(output.len(), 3);
+        assert!((output[0] - 3.0).abs() < 1e-6);
+        assert!((output[1] - 2.0).abs() < 1e-6);
+        assert!((output[2] - 2.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn forward_with_bias() {
+        let layer = layer_with_weights(2, 1, vec![1.0, 1.0], vec![5.0], Activation::Linear);
+        let input = [1.0, 2.0];
+        let output = layer.forward(&input);
+        assert!((output[0] - 8.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn forward_applies_activation() {
+        let layer = layer_with_weights(2, 1, vec![1.0, 1.0], vec![0.0], Activation::ReLU);
+        let input = [-2.0, 1.0];
+        let output = layer.forward(&input);
+        assert_eq!(output[0], 0.0);
+    }
+
+    #[test]
+    #[should_panic(expected = "assertion failed")]
+    fn forward_panics_on_wrong_input_size() {
+        let layer = layer_with_weights(2, 1, vec![1.0, 1.0], vec![0.0], Activation::Linear);
+        layer.forward(&[1.0]);
+    }
+
+    #[test]
+    fn single_neuron_layer() {
+        let layer = layer_with_weights(3, 1, vec![0.5, -0.5, 1.0], vec![0.1], Activation::Linear);
+        let input = [1.0, 2.0, 3.0];
+        let output = layer.forward(&input);
+        assert!((output[0] - (0.5 * 1.0 - 0.5 * 2.0 + 1.0 * 3.0 + 0.1)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn new_creates_layer_with_correct_dimensions() {
+        let layer = Layer::new(4, 5, Activation::Tanh);
+        assert_eq!(layer.inputs, 4);
+        assert_eq!(layer.outputs, 5);
+        assert_eq!(layer.weights.len(), 20);
+        assert_eq!(layer.biases.len(), 5);
+    }
+}
