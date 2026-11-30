@@ -1,0 +1,10 @@
+[package]
+name = "neuralnet"
+version = "0.1.0"
+edition = "2024"
+authors = ["Paulo Dias <diasdebarrospaulo@gmail.com>"]
+description = "Basic neural network lib for own use"
+license = "MIT"
+repository = "https://github.com/Pauloddb/neuralnet"
+
+[dependencies]
