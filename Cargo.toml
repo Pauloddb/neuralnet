@@ -8,3 +8,4 @@ license = "MIT"
 repository = "https://github.com/Pauloddb/neuralnet"
 
 [dependencies]
+rand = "0.10.4"
