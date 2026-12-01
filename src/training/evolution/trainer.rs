@@ -1,4 +1,4 @@
-use rand::RngExt;
+use rand::{RngExt, SeedableRng, rngs::StdRng};
 use rayon::prelude::*;
 
 use crate::{Network, training::evolution::config::EvolutionConfig};
@@ -26,7 +26,10 @@ impl EvolutionTrainer {
         (0..self.config.population_size)
             .into_par_iter()
             .map_init(
-                || rand::rng(),
+                || match self.config.seed {
+                    Some(seed) => StdRng::seed_from_u64(seed),
+                    None => StdRng::from_rng(&mut rand::rng()),
+                },
                 |rng, i| {
                     if i < parents.len() {
                         return parents[i].clone();

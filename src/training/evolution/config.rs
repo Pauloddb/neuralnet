@@ -4,4 +4,5 @@ pub struct EvolutionConfig {
     pub generations: usize,
     pub mutation_strength: f32,
     pub elite_count: usize,
+    pub seed: Option<u64>,
 }
