@@ -50,6 +50,18 @@ impl Layer {
 
         out
     }
+
+    pub fn params(&self) -> impl Iterator<Item = &f32> {
+        self.weights.iter().chain(self.biases.iter())
+    }
+
+    pub fn params_mut(&mut self) -> impl Iterator<Item = &mut f32> {
+        self.weights.iter_mut().chain(self.biases.iter_mut())
+    }
+
+    pub fn params_count(&self) -> usize {
+        self.weights.len() + self.biases.len()
+    }
 }
 
 // ---- TESTS ----

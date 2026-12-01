@@ -19,6 +19,18 @@ impl<const INPUTS: usize, const OUTPUTS: usize> Network<INPUTS, OUTPUTS> {
 
         curr.try_into().unwrap()
     }
+
+    pub fn params(&self) -> impl Iterator<Item = &f32> {
+        self.layers.iter().flat_map(Layer::params)
+    }
+
+    pub fn params_mut(&mut self) -> impl Iterator<Item = &mut f32> {
+        self.layers.iter_mut().flat_map(Layer::params_mut)
+    }
+
+    pub fn params_count(&self) -> usize {
+        self.layers.iter().map(Layer::params_count).sum()
+    }
 }
 
 // ---- TESTS ----
