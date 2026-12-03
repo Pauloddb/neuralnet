@@ -22,30 +22,37 @@ impl EvolutionTrainer {
     fn mutate_population<const INPUTS: usize, const OUTPUTS: usize>(
         &self,
         parents: &[Network<INPUTS, OUTPUTS>],
+        generation: usize,
     ) -> Vec<Network<INPUTS, OUTPUTS>> {
         (0..self.config.population_size)
             .into_par_iter()
-            .map_init(
-                || match self.config.seed {
-                    Some(seed) => StdRng::seed_from_u64(seed),
+            .map(|i| {
+                if i < parents.len() {
+                    return parents[i].clone();
+                }
+
+                let mut rng = match self.config.seed {
+                    Some(seed) => {
+                        let offset = (generation as u64)
+                            .wrapping_mul(self.config.population_size as u64)
+                            .wrapping_add(i as u64);
+
+                        StdRng::seed_from_u64(seed.wrapping_add(offset))
+                    }
                     None => StdRng::from_rng(&mut rand::rng()),
-                },
-                |rng, i| {
-                    if i < parents.len() {
-                        return parents[i].clone();
-                    }
+                };
 
-                    let mut cloned_net = parents[i % parents.len()].clone();
+                let mut cloned_net = parents[i % parents.len()].clone();
 
-                    let max_delta = self.config.mutation_strength;
-                    for param in cloned_net.params_mut() {
-                        *param += rng.random_range(-max_delta..max_delta);
-                    }
+                let max_delta = self.config.mutation_strength;
 
-                    cloned_net
-                },
-            )
-            .collect::<Vec<_>>()
+                for param in cloned_net.params_mut() {
+                    *param += rng.random_range(-max_delta..max_delta);
+                }
+
+                cloned_net
+            })
+            .collect()
     }
 
     pub fn train<F, const INPUTS: usize, const OUTPUTS: usize>(
@@ -61,8 +68,8 @@ impl EvolutionTrainer {
         let mut population = Vec::with_capacity(self.config.population_size);
         let mut fitnesses = Vec::with_capacity(self.config.population_size);
 
-        for _ in 0..self.config.generations {
-            population = self.mutate_population(&parents);
+        for i in 0..self.config.generations {
+            population = self.mutate_population(&parents, i);
 
             fitnesses = population.par_iter().map(|net| fitness_fn(net)).collect();
 
@@ -83,7 +90,7 @@ impl EvolutionTrainer {
         population
             .into_iter()
             .zip(fitnesses)
-            .max_by(|(_, fit1), (_, fit2)| fit2.total_cmp(fit1))
+            .max_by(|(_, fit1), (_, fit2)| fit1.total_cmp(fit2))
             .unwrap()
             .0
     }
@@ -187,7 +194,7 @@ mod tests {
         let trainer = EvolutionTrainer::new(config);
         let network = make_test_network();
         let parents = vec![network.clone(); 3];
-        let population = trainer.mutate_population(&parents);
+        let population = trainer.mutate_population(&parents, 0);
 
         assert_eq!(population.len(), 10);
         for i in 0..3 {
@@ -209,7 +216,7 @@ mod tests {
         let trainer = EvolutionTrainer::new(config);
         let network = make_test_network();
         let parents = vec![network.clone(); 2];
-        let population = trainer.mutate_population(&parents);
+        let population = trainer.mutate_population(&parents, 0);
 
         for individual in population.iter().skip(2) {
             for (orig, mutated) in parents[0].params().zip(individual.params()) {
@@ -235,7 +242,7 @@ mod tests {
         let trainer = EvolutionTrainer::new(config);
         let network = make_test_network();
         let parents = vec![network.clone()];
-        let population = trainer.mutate_population(&parents);
+        let population = trainer.mutate_population(&parents, 0);
 
         for individual in population.iter().skip(1) {
             let all_changed = individual
@@ -259,8 +266,8 @@ mod tests {
         let network = make_test_network();
         let parents = vec![network.clone(); 2];
 
-        let pop1 = trainer.mutate_population(&parents);
-        let pop2 = trainer.mutate_population(&parents);
+        let pop1 = trainer.mutate_population(&parents, 0);
+        let pop2 = trainer.mutate_population(&parents, 0);
 
         for (ind1, ind2) in pop1.iter().zip(pop2.iter()) {
             for (p1, p2) in ind1.params().zip(ind2.params()) {
@@ -281,7 +288,7 @@ mod tests {
         let trainer = EvolutionTrainer::new(config);
         let network = make_test_network();
         let parents = vec![network.clone(); 3];
-        let population = trainer.mutate_population(&parents);
+        let population = trainer.mutate_population(&parents, 0);
 
         assert_eq!(population.len(), 25);
     }
@@ -299,7 +306,7 @@ mod tests {
             let trainer = EvolutionTrainer::new(config);
             let network = make_test_network();
             let parents = vec![network.clone(); 2];
-            let population = trainer.mutate_population(&parents);
+            let population = trainer.mutate_population(&parents, 0);
 
             for individual in population.iter().skip(2) {
                 for (orig, mutated) in parents[0].params().zip(individual.params()) {
